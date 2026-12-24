@@ -4,28 +4,46 @@
     A simple FFT module for LÖVE.
 ]]
 
+-- Single-threaded web-compatible version of lovefft.lua
+local luafft = require("libs.luafft")
+local complex = require("libs.complex")
+
 local loveFFT = {}
 
-function loveFFT:init(fftSize) -- The number of samples used to calculate FFT, must be a power of 2
-    if fftSize == nil then
-        fftSize = 2048
+-- Helper function to convert real samples to complex numbers (from ffthread.lua)
+local function toComplexList(list)
+    local complexList = {}
+    for i = 1, #list do
+        complexList[i] = complex.new(list[i], 0)
     end
-    local fftArray = {}
-    for i = 1, fftSize/2 do fftArray[i] = 0 end
-    self.fftSize = fftSize
-    self.fftArray = fftArray
-    self.threadFFT = love.thread.newThread("ffthread.lua")
-    self.threadFFT:start(fftSize)
-    self.channelFFT = love.thread.getChannel("fft")
-    self.channelToFFT = love.thread.getChannel("toFFT")
+    return complexList
 end
 
-function loveFFT:setFFTSize(fftSize) -- Usually, avoid setting FFTSize in run time to save you from chores
-    self.threadFFT:release()
-    self.threadFFT = love.thread.newThread("ffthread.lua")
-    self.threadFFT:start(fftSize)
-    self.channelFFT:clear()
-    self.channelToFFT:clear()
+-- Helper function to extract magnitudes from complex FFT output (from ffthread.lua)
+local function postProcess(fftResult, size)
+    local output = {}
+    local halfSize = size / 2
+    for i = 1, halfSize do
+        -- Normalize magnitude by fftSize
+        output[i] = fftResult[i]:abs() / size
+    end
+    return output
+end
+
+function loveFFT:init(fftSize)
+    if fftSize == nil then
+        fftSize = 1024
+    end
+    local fftArray = {}
+    for i = 1, fftSize / 2 do
+        fftArray[i] = 0
+    end
+    self.fftSize = fftSize
+    self.fftArray = fftArray
+end
+
+function loveFFT:setFFTSize(fftSize)
+    self:init(fftSize)
 end
 
 function loveFFT:getFFTSize()
@@ -36,67 +54,67 @@ function loveFFT:getFFTArray()
     return self.fftArray
 end
 
-function loveFFT:setSoundData(soundDataOrPath) -- The sound data or path to the sound data
+function loveFFT:setSoundData(soundDataOrPath)
     if type(soundDataOrPath) == "string" then
         self.soundData = love.sound.newSoundData(soundDataOrPath)
     elseif type(soundDataOrPath) == "userdata" and soundDataOrPath:typeOf("SoundData") then
         self.soundData = soundDataOrPath
     else
-        error("Invalid sound data or path.\n\nWhen you use setSoundData, you should provide a path to the audio file or a SoundData object that is created using love.sound.newSoundData.")
+        error("Invalid sound data or path.")
     end
     self.sampleRate = self.soundData:getSampleRate()
     self.bitDepth = self.soundData:getBitDepth()
     self.channelCount = self.soundData:getChannelCount()
+    self.totalSamples = self.soundData:getSampleCount()
 end
 
 function loveFFT:getSoundData()
     return self.soundData
 end
 
-function loveFFT:updatePlayTime(time) -- Sync with audio playback position and start an FFT computation in a separate thread
+function loveFFT:updatePlayTime(time)
     self.playPosition = time
     self:push()
-    local err = self.threadFFT:getError()
-    if err then
-        error(err)
-    end
 end
 
-function loveFFT:setPlayPosition(time) -- Set the audio playback position but does not start an FFT computation
+function loveFFT:setPlayPosition(time)
     self.playPosition = time
 end
 
-function loveFFT:getPlayPosition() -- Why do you need this? Getting playback position from the Audio object is better
+function loveFFT:getPlayPosition()
     return self.playPosition
 end
 
-function loveFFT:push() -- Launch a new FFT computation in a separate thread using self.playPosition. Set the position using self.updatePlayTime or self.setPlayPosition
-    local sample = self.playPosition * self.sampleRate
+function loveFFT:push()
+    if not self.soundData or not self.playPosition then return end
+
+    local sample = math.floor(self.playPosition * self.sampleRate)
     local toFFT = {}
+
     for i = 1, self.fftSize do
-        toFFT[i] = 0
-        for j = 1, self.channelCount do
-            toFFT[i] = toFFT[i] + self.soundData:getSample(sample + i - 1, j)
+        local idx = sample + i - 1
+        local val = 0
+        -- Prevent out-of-bounds crash near the end of the song
+        if idx >= 0 and idx < self.totalSamples then
+            for j = 1, self.channelCount do
+                val = val + self.soundData:getSample(idx, j)
+            end
         end
+        toFFT[i] = val
     end
-    -- Send to thread
-    self.channelToFFT:push(toFFT)
+
+    -- Compute FFT synchronously on the main thread
+    local complexInput = toComplexList(toFFT)
+    local fftResult = luafft.fft(complexInput, false)
+    self.fftArray = postProcess(fftResult, self.fftSize)
 end
 
-function loveFFT:get() -- Gets the result of an FFT computation. This function promises a non-blocking call and yields a valid list
-    -- Get from thread
-    if self.channelFFT:getCount() > 0 then
-        self.fftArray = self.channelFFT:pop()
-        return self.fftArray, true
-    else
-        return self.fftArray, false
-    end
+function loveFFT:get()
+    return self.fftArray, true
 end
 
-function loveFFT:release() -- Releases the thread and clears the channel. According to LOVE documentation, this is necessary on Android platforms. But based on my personal experience, it is always unnecessary to call this function
-    self.threadFFT:release()
-    self.channelFFT:clear()
-    self.channelToFFT:clear()
+function loveFFT:release()
+    -- Nothing to release without threads
 end
 
 -- Aliases
