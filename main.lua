@@ -5,7 +5,7 @@
     local fftSize = 1024 -- how 'detailed'
     local fftArray = {} -- the output
 
-    loveFFT:int(fftSize) -- confg 1
+    loveFFT:init(fftSize) -- confg 1
     loveFFT:setSoundData(audioPath) -- the audio being used 
     -- loveFFT:updatePlayTime(audio:tell()) to update the position/data, perferred. Shove in love.update. Every second or when you want to update the data
 
@@ -14,13 +14,14 @@
 function love.load()
     W, H = love.graphics.getDimensions() -- gets width and height
 
-
+    audio:play()
+    
 end
 
 
 
 function love.update()
-
+    loveFFT:updatePlayTime(audio:tell())
 end
 
 
