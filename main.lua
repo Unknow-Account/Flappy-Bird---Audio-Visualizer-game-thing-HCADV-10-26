@@ -1,3 +1,4 @@
+
 -- Audio loading Libary, taken from github --
     local loveFFT = require("lovefft") -- load it in
     local audioPath = "audio.mp3" -- what audio  we want to play
@@ -21,19 +22,27 @@ end
 
 
 function love.update()
-    loveFFT:updatePlayTime(audio:tell())
+
+    local audioFFTDelay = 1 -- can be 0, 0 is current.
+    if (audio:tell()-audioFFTDelay) > 0 then
+        loveFFT:updatePlayTime((audio:tell()-audioFFTDelay))
+    end
 end
 
 
 
 function love.draw()
 --Audio display testing
+    local audioFFTRange = 8 -- min 2 or die, this is the first chuck it will take. default/normal is 8 
     fftArray = loveFFT:get() -- loads the data for the given time
-    local barWidth = W / fftSize * 8 -- lowest 1/8 of the frequency, 800/1024, gets per bar given all. Than times 8 to resize it for our scope
-    for i = 1, fftSize / 8 do -- first 1/8
+    local barWidth = W / fftSize * audioFFTRange -- lowest 1/8 of the frequency, 800/1024, gets per bar given all. Than times 8 to resize it for our scope
+    for i = 1, fftSize / audioFFTRange do -- first 1/8
         local barHeight = fftArray[i] * H -- where H is window Height, pulls the current bar value
+        --love.graphics.setColor(math.random(0,1),math.random(0,1),math.random(0,1)) -- random color, like actually random
         love.graphics.rectangle("fill", (i-1) * barWidth, H - barHeight, barWidth, barHeight) 
         -- (fill, starting X, dont understand height rn, how width/out from starting x, how tall/up from starting y aka height)
     end
+
+    love.graphics.print("hello this is a test")
 
 end
