@@ -19,9 +19,13 @@ function love.load()
     
 
     fftTimer = 0
-    fftInt = 0.5 -- 1/30 = 0.033, 1/20 = 0.05, etc etc.
+    fftInt = 0.05 -- 1/30 = 0.033, 1/20 = 0.05, etc etc.
 
     prevArray = {}
+    x1 = {}
+    y1 = {}
+    x2 = {}
+    y2 = {}
 end
 
 
@@ -33,11 +37,16 @@ function love.update(dt)
         fftTimer = 0
         local audioFFTDelay = 0 -- can be 0, 0 is current. This is for display offset
         if (audio:tell()-audioFFTDelay) > 0 then
-            for i=1, #fftArray do -- copys current data to a another for storage
-                prevArray[i] = fftArray[i]
-            end
+            
             loveFFT:updatePlayTime((audio:tell()-audioFFTDelay))
         end
+
+        prevArray = {}
+        for i=1, #fftArray do -- copys current data to a another for storage
+            prevArray[i] = fftArray[i]
+        end
+
+
     end
 end
 
@@ -48,7 +57,9 @@ function love.draw()
     if (#prevArray > 0 ) then -- if prev prevArray isnt empty, # gets the number of drawers
         drawBars(prevArray,1,0,0) -- draws the previous bars.
     end
+
     fftArray = loveFFT:get()
+    fftArray = filter(fftArray, 0.01, 2, "filter") -- main filter
     drawBars(fftArray,1,1,1)
 
     love.graphics.print("hello this is a test")
@@ -58,19 +69,19 @@ end
 -- drawBars(dataYouWantDisplayed,RedVal,GreenVal,BlueVal), rgb if for color, 0-1, 1 is 255 0 is well, 0.
 function drawBars(fftArray,r,g,b)
     --Audio display testing
-    local audioFFTRange = 8 -- min 2 or die, this is the first chuck it will take. default/normal is 8 
+    local audioFFTRange = 1 -- min 2 or die, this is the first chuck it will take. default/normal is 8 
 
-    local barWidth = W / fftSize * audioFFTRange -- lowest 1/8 of the frequency, 800/1024, gets per bar given all. Than times 8 to resize it for our scope
+    local barWidth = W / #fftArray * audioFFTRange -- lowest 1/8 of the frequency, 800/1024, gets per bar given all. Than times 8 to resize it for our scope
     love.graphics.setColor(r,g,b)
-    for i = 1, fftSize / audioFFTRange do -- first 1/8
-        local barHeight = fftArray[i] * H -- where H is window Height, pulls the current bar value
-        --love.graphics.setColor(math.random(0,1),math.random(0,1),math.random(0,1)) -- random color, like actually random
+    for i = 1, (#fftArray / audioFFTRange)/8 do -- first 1/8
+        local barHeight = fftArray[i] * H -- where H is window Height, pulls the current bar value  
         love.graphics.rectangle("fill", (i-1) * barWidth, H - barHeight, barWidth, barHeight) 
+        table.insert(x1,(i-1) * barWidth)
+        table.insert(y1,H - barHeight)
+        table.insert(x2,barWidth)
+        table.insert(y2,barHeight)
         -- (fill, starting X, dont understand height rn, how width/out from starting x, how tall/up from starting y aka height)
-        love.graphics.rectangle("fill", (i-1)*barWidth, 0, barWidth, barHeight)
-        if i == 1 then
-            print(fftArray[i])
-        end
+        --love.graphics.rectangle("fill", (i-1)*barWidth, 0, barWidth, barHeight)
     end
 end
 
@@ -97,7 +108,7 @@ local removed = {}
             table.insert(removed,i)
         end
     end
-
+    -- removeing the invaild
     for i = #removed, 1, -1 do
         table.remove(Mtable,removed[i])
     end
