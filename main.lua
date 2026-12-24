@@ -19,13 +19,21 @@ function love.load()
     
 
     fftTimer = 0
-    fftInt = 0.05 -- 1/30 = 0.033, 1/20 = 0.05, etc etc.
+    fftInt = 0.1 -- 1/30 = 0.033, 1/20 = 0.05, etc etc.
 
     prevArray = {}
     x1 = {}
     y1 = {}
     x2 = {}
     y2 = {}
+
+    ob = 0
+    obSpeed = 100
+
+    xcoor1 = 0
+    ycoor1 = 0
+    xcoor2 = 0
+    ycoor2 = 0
 end
 
 
@@ -45,8 +53,26 @@ function love.update(dt)
         for i=1, #fftArray do -- copys current data to a another for storage
             prevArray[i] = fftArray[i]
         end
+    end
 
+    ob = ob + dt
+    
+    if ob >= 3 and not(obPlay) then
+        xcoor1,ycoor1,xcoor2,ycoor2 = pipe()
+        ob = 0
+        
+    elseif obPlay then
+        xcoor1 = xcoor1 + obSpeed*dt
+    end
 
+    if xcoor1+xcoor2 >= love.graphics.getWidth() then
+        xcoor2 = 0
+        obPlay = false
+        
+        x1 = {}
+        y1 = {}
+        x2 = {}
+        y2 = {}
     end
 end
 
@@ -60,10 +86,13 @@ function love.draw()
 
     fftArray = loveFFT:get()
     fftArray = filter(fftArray, 0.01, 2, "filter") -- main filter
+    love.graphics.setColor(1,1,1)
     drawBars(fftArray,1,1,1)
 
     love.graphics.print("hello this is a test")
 
+    love.graphics.setColor(0,1,0)
+    love.graphics.rectangle("fill", xcoor1, ycoor1,xcoor2,ycoor2)
 end
 
 -- drawBars(dataYouWantDisplayed,RedVal,GreenVal,BlueVal), rgb if for color, 0-1, 1 is 255 0 is well, 0.
@@ -76,10 +105,12 @@ function drawBars(fftArray,r,g,b)
     for i = 1, (#fftArray / audioFFTRange)/8 do -- first 1/8
         local barHeight = fftArray[i] * H -- where H is window Height, pulls the current bar value  
         love.graphics.rectangle("fill", (i-1) * barWidth, H - barHeight, barWidth, barHeight) 
-        table.insert(x1,(i-1) * barWidth)
-        table.insert(y1,H - barHeight)
-        table.insert(x2,barWidth)
-        table.insert(y2,barHeight)
+        if i == 1 then
+            table.insert(x1,(i-1) * barWidth)
+            table.insert(y1,H - barHeight)
+            table.insert(x2,barWidth)
+            table.insert(y2,barHeight)
+        end
         -- (fill, starting X, dont understand height rn, how width/out from starting x, how tall/up from starting y aka height)
         --love.graphics.rectangle("fill", (i-1)*barWidth, 0, barWidth, barHeight)
     end
@@ -114,4 +145,11 @@ local removed = {}
     end
 
     return Mtable
+end
+
+
+function pipe()
+    local choice = math.random(1,#x1)
+    obPlay = true
+    return x1[choice], y1[choice], x2[choice], y2[choice]
 end
