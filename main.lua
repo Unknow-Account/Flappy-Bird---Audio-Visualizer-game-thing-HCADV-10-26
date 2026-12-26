@@ -20,6 +20,8 @@ function love.load()
 
     fftTimer = 0
     fftInt = 0.1 -- 1/30 = 0.033, 1/20 = 0.05, etc etc.
+    -- 0.1 is good fr looks
+    -- 0.5
 
     prevArray = {}
     x1 = {}
@@ -55,25 +57,22 @@ function love.update(dt)
         end
     end
 
+
+    -- obsecitical stuff
     ob = ob + dt
-    
-    if ob >= 3 and not(obPlay) then
+    if ob >= 5 and not(obPlay) then
         xcoor1,ycoor1,xcoor2,ycoor2 = pipe()
         ob = 0
+        spawnFlash = true
         
     elseif obPlay then
         xcoor1 = xcoor1 + obSpeed*dt
     end
 
-    if xcoor1+xcoor2 >= love.graphics.getWidth() then
-        xcoor2 = 0
+    if xcoor1 > love.graphics.getWidth() then
         obPlay = false
-        
-        x1 = {}
-        y1 = {}
-        x2 = {}
-        y2 = {}
     end
+
 end
 
 
@@ -87,20 +86,40 @@ function love.draw()
     fftArray = loveFFT:get()
     fftArray = filter(fftArray, 0.01, 2, "filter") -- main filter
     love.graphics.setColor(1,1,1)
-    drawBars(fftArray,1,1,1)
+    x1 = {}
+    y1 = {}
+    x2 = {}
+    y2 = {}
+    drawBars(fftArray,1,1,1,true,0,1,0)
 
     love.graphics.print("hello this is a test")
 
     love.graphics.setColor(0,1,0)
-    love.graphics.rectangle("fill", xcoor1, ycoor1,xcoor2,ycoor2)
+    love.graphics.rectangle("fill", xcoor1, ycoor1,xcoor2,ycoor2) -- bottom half, determing factor
+    love.graphics.rectangle("fill", xcoor1, 0,xcoor2,ycoor1-100) -- top half, what is telled from above
+
+
+    if spawnFlash then
+        local r = 255
+        local g = 255
+        local b = 0
+        love.graphics.setBackgroundColor(r/255,g/255,b/255)
+        r = 255
+        g = 255
+        b = 255
+        love.graphics.setBackgroundColor(r/255,g/255,b/255)
+        love.graphics.setBackgroundColor(0,0,0)
+        spawnFlash = false
+    end
 end
 
 -- drawBars(dataYouWantDisplayed,RedVal,GreenVal,BlueVal), rgb if for color, 0-1, 1 is 255 0 is well, 0.
-function drawBars(fftArray,r,g,b)
+function drawBars(fftArray,r,g,b,two,r2,g2,b2)
     --Audio display testing
     local audioFFTRange = 1 -- min 2 or die, this is the first chuck it will take. default/normal is 8 
 
     local barWidth = W / #fftArray * audioFFTRange -- lowest 1/8 of the frequency, 800/1024, gets per bar given all. Than times 8 to resize it for our scope
+    -- round 1
     love.graphics.setColor(r,g,b)
     for i = 1, (#fftArray / audioFFTRange)/8 do -- first 1/8
         local barHeight = fftArray[i] * H -- where H is window Height, pulls the current bar value  
@@ -113,6 +132,13 @@ function drawBars(fftArray,r,g,b)
         end
         -- (fill, starting X, dont understand height rn, how width/out from starting x, how tall/up from starting y aka height)
         --love.graphics.rectangle("fill", (i-1)*barWidth, 0, barWidth, barHeight)
+    end
+    if two then -- fix thi soverrindg the other stuff
+        love.graphics.setColor(r2,g2,b2)
+        for i=math.floor(((#fftArray / audioFFTRange)/8)+1),(#fftArray / audioFFTRange) do
+            local barHeight = fftArray[i] * H
+            love.graphics.rectangle("fill", (i-1) * barWidth, H - barHeight, barWidth, barHeight)
+        end
     end
 end
 
