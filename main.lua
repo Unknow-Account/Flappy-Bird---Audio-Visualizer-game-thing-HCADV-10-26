@@ -62,13 +62,15 @@ function love.load()
     duckScale = 6
     duckH = (duckBH*duckScale)
     duckW = (duckBW*duckScale)
-    duckOX = duckW /2
-    duckOY = duckH /2
-    duckDX = 100+(duckH/2)
+    duckOX = duckBW /2
+    duckOY = duckBH /2
+    duckDX = 500+(duckH/2)
     duckDY = 100+(duckW/2)
     duckX = 0
     duckY = 0
     duckI = 1
+
+    timer = 0
 end
 
 
@@ -119,25 +121,27 @@ function love.update(dt)
     -- player stuff
         -- grav
         if love.keyboard.isDown("space") then
-            duckY = duckY - 50*dt*2
+            duckDY = duckDY - 50*dt*2
             duckA = math.rad(-25)
             duckFlapActive = 1
         else
-            duckY = duckY + 50*dt*2
+            duckDY = duckDY + 50*dt*2
             duckA = math.rad(25)
             duckI = 1
             duckFlapActive = 0
         end
         -- anima
         if duckFlapActive == 1 then
-            local timer
             timer = timer + dt*5
-            if timer > 1 then
-                duckI = 2
+
+            if timer >= 2 then
                 timer = 0
-            elseif timer < 1 then
+            elseif timer >= 1 then
+                duckI = 2
+            else
                 duckI = 1
             end
+
         else
             duckI = 1
         end
@@ -169,6 +173,7 @@ function love.draw()
 
     sF()
 
+    love.graphics.setColor(1,1,1)
     love.graphics.draw(duck,duckImage[duckI],duckDX,duckDY,duckA,duckScale,duckScale, duckOX, duckOY)
     print(duckDX,duckDY,duckA,duckScale,duckScale, duckOX, duckOY)
 
