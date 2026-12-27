@@ -73,8 +73,8 @@ function love.load()
     timer = 0
 
     play = 1
+    score = 0
 end
-
 
 
 function love.update(dt)
@@ -164,11 +164,19 @@ if play then
 
             if hitBottom or hitTop then
                 obPlay = false
-                play = 0
+                play = false
+                print("hit!")
 
             end
         end
 
+        -- score
+        score = score + dt*5
+
+
+    else
+        love.timer.sleep(3)
+        error("Duck crashed into the pipe! Your final score"..math.floor(score))
     end
 end
 
@@ -200,6 +208,7 @@ function love.draw()
 
     love.graphics.setColor(1,1,1)
     love.graphics.draw(duck,duckImage[duckI],duckDX,duckDY,duckA,duckScale,duckScale, duckOX, duckOY)
+    love.graphics.print(math.floor(score),00,500,0,6,6)
 
 end
 
