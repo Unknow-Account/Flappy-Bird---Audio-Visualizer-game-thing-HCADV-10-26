@@ -1,7 +1,7 @@
 
 -- Audio loading Libary, taken from github --
     local loveFFT = require("lovefft") -- load it in
-    local audioPath = "tr.ogg" -- what audio  we want to play
+    local audioPath = "audio.ogg" -- what audio  we want to play
     local audio = love.audio.newSource(audioPath, "static") -- creates the item of the audio for LOVE
     local fftSize = 128 -- how 'detailed'
     local fftArray = {} -- the output
@@ -50,7 +50,7 @@ function love.load()
     ycoor2 = 0
 
     sF1 = 0 -- timer for spawn flash
-    pipeDistance = 100
+    pipeDistance = 250
 
     -- player --
     pX = 0
@@ -167,7 +167,7 @@ function love.draw()
 
     love.graphics.print("hello this is a test")
 
-    love.graphics.setColor(0,1,0)
+    love.graphics.setColor(0,.5,0)
     love.graphics.rectangle("fill", xcoor1, ycoor1,xcoor2,ycoor2) -- bottom half, determing factor
     love.graphics.rectangle("fill", xcoor1, 0,xcoor2,ycoor1-pipeDistance) -- top half, what is telled from above
 
@@ -175,7 +175,6 @@ function love.draw()
 
     love.graphics.setColor(1,1,1)
     love.graphics.draw(duck,duckImage[duckI],duckDX,duckDY,duckA,duckScale,duckScale, duckOX, duckOY)
-    print(duckDX,duckDY,duckA,duckScale,duckScale, duckOX, duckOY)
 
 end
 
@@ -204,6 +203,8 @@ function drawBars(fftArray,r,g,b,two,r2,g2,b2)
                 table.insert(x2,barWidth)
                 table.insert(y2,barHeight)
             end
+            -- upside down and right
+            love.graphics.rectangle("fill", W-((i-1) * barWidth), barHeight, barWidth, -barHeight)
         end
         -- (fill, starting X, dont understand height rn, how width/out from starting x, how tall/up from starting y aka height)
         --love.graphics.rectangle("fill", (i-1)*barWidth, 0, barWidth, barHeight)
@@ -212,6 +213,7 @@ function drawBars(fftArray,r,g,b,two,r2,g2,b2)
         love.graphics.setColor(r2,g2,b2)
             local barHeight = fftArray[i] * H
             love.graphics.rectangle("fill", (i-1) * barWidth, H - barHeight, barWidth, barHeight)
+            love.graphics.rectangle("fill", W-((i-1) * barWidth),barHeight, barWidth, -barHeight)
         end
     end
 end
