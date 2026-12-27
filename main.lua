@@ -71,13 +71,15 @@ function love.load()
     duckI = 1
 
     timer = 0
+
+    play = 1
 end
 
 
 
 function love.update(dt)
     -- why nill
-    
+if play then    
 
     fftTimer = fftTimer + dt
     if fftTimer >= fftInt then
@@ -145,7 +147,30 @@ function love.update(dt)
         else
             duckI = 1
         end
+        -- sellion
+        if duckDY + duckH/2 >= love.graphics.getHeight() then
+            duckDY = (H-(duckH/2))
+            duckA = 0
+        end
+        if duckDY - (duckH / 2) <= 0 then
+            duckDY = duckH / 2
+        end
+        -- hit box w/ pipes
+        if obPlay then
+            local dX = duckDX - (duckW/2)
+            local dY = duckDY - (duckH/2)
+            local hitBottom = checkCollision(dX,dY, duckW, duckH, xcoor1, ycoor1, xcoor2, ycoor2)
+            local hitTop = checkCollision(dX, dY, duckW, duckH,xcoor1, 0, xcoor2, (ycoor1-pipeDistance))
+
+            if hitBottom or hitTop then
+                obPlay = false
+                play = 0
+
+            end
+        end
+
     end
+end
 
 
 function love.draw()
