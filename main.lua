@@ -15,6 +15,18 @@
 function love.load()
     W, H = love.graphics.getDimensions() -- gets width and height
 
+    love.graphics.setDefaultFilter("nearest","nearest")
+    -- duck stuff
+    duck = love.graphics.newImage('assets/duck.png')
+    duckImage = {}
+    duckImage[1] = love.graphics.newQuad(0,1,20,21,duck)
+    duckImage[2] = love.graphics.newQuad(20,1,20,21,duck)
+    -- end
+    --background stuff
+    bg = love.graphics.newImage('assets/bg.png')
+    bgXS = (love.graphics.getHeight()/bg:getHeight())
+    bgYS = (love.graphics.getWidth()/bg:getWidth())
+    -- end
     audio:play()
     
 
@@ -88,6 +100,8 @@ end
 
 
 function love.draw()
+    love.graphics.setColor(1,1,1)
+    love.graphics.draw(bg,0,0,0,bgYS,bgXS)
 
     if (#prevArray > 0 ) then -- if prev prevArray isnt empty, # gets the number of drawers
         drawBars(prevArray,1,0,0) -- draws the previous bars.
@@ -108,25 +122,9 @@ function love.draw()
     love.graphics.rectangle("fill", xcoor1, ycoor1,xcoor2,ycoor2) -- bottom half, determing factor
     love.graphics.rectangle("fill", xcoor1, 0,xcoor2,ycoor1-pipeDistance) -- top half, what is telled from above
 
+    sF()
 
-    if spawnFlash and sF1 > 0.1 then
-        local r = 255
-        local g = 255
-        local b = 0
-        love.graphics.setBackgroundColor(r/255,g/255,b/255)
-    end
-    if spawnFlash and sF1 > 0.2 then
-        local r = 255
-        local g = 255
-        local b = 255
-        love.graphics.setBackgroundColor(r/255,g/255,b/255)
-        spawnFlash = false
-        sF1 = 0
-        
-    end
-    if sF1 < 0.1 then
-        love.graphics.setBackgroundColor(0,0,0)
-    end
+
 end
 
 -- drawBars(dataYouWantDisplayed,RedVal,GreenVal,BlueVal), rgb if for color, 0-1, 1 is 255 0 is well, 0.
@@ -202,4 +200,32 @@ function pipe()
     local choice = math.random(1,#x1)
     obPlay = true
     return x1[1], y1[1], x2[1], y2[1]
+end
+
+function sF()
+        if spawnFlash and sF1 > 0.1 then
+        local r = 255
+        local g = 255
+        local b = 0
+        love.graphics.setBackgroundColor(r/255,g/255,b/255)
+    end
+    if spawnFlash and sF1 > 0.2 then
+        local r = 255
+        local g = 255
+        local b = 255
+        love.graphics.setBackgroundColor(r/255,g/255,b/255)
+        spawnFlash = false
+        sF1 = 0
+        
+    end
+    if sF1 < 0.1 then
+        love.graphics.setBackgroundColor(0,0,0)
+    end
+end
+
+function checkCollision(x1, y1, w1, h1, x2, y2, w2, h2)
+    return x1 < x2 + w2 and
+        x2 < x1 + w1 and
+        y1 < y2 + h2 and
+        y2 < y1 + h1
 end
