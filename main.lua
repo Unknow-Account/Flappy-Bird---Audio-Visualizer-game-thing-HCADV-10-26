@@ -51,6 +51,24 @@ function love.load()
 
     sF1 = 0 -- timer for spawn flash
     pipeDistance = 100
+
+    -- player --
+    pX = 0
+    pY = 0
+    pW = 0
+    pH = 0
+
+    duckBW, duckBH = 20,21
+    duckScale = 6
+    duckH = (duckBH*duckScale)
+    duckW = (duckBW*duckScale)
+    duckOX = duckW /2
+    duckOY = duckH /2
+    duckDX = 100+(duckH/2)
+    duckDY = 100+(duckW/2)
+    duckX = 0
+    duckY = 0
+    duckI = 1
 end
 
 
@@ -96,7 +114,34 @@ function love.update(dt)
     if spawnFlash then
         sF1 = sF1 + dt
     end
-end
+
+
+    -- player stuff
+        -- grav
+        if love.keyboard.isDown("space") then
+            duckY = duckY - 50*dt*2
+            duckA = math.rad(-25)
+            duckFlapActive = 1
+        else
+            duckY = duckY + 50*dt*2
+            duckA = math.rad(25)
+            duckI = 1
+            duckFlapActive = 0
+        end
+        -- anima
+        if duckFlapActive == 1 then
+            local timer
+            timer = timer + dt*5
+            if timer > 1 then
+                duckI = 2
+                timer = 0
+            elseif timer < 1 then
+                duckI = 1
+            end
+        else
+            duckI = 1
+        end
+    end
 
 
 function love.draw()
@@ -124,6 +169,8 @@ function love.draw()
 
     sF()
 
+    love.graphics.draw(duck,duckImage[duckI],duckDX,duckDY,duckA,duckScale,duckScale, duckOX, duckOY)
+    print(duckDX,duckDY,duckA,duckScale,duckScale, duckOX, duckOY)
 
 end
 
